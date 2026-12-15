@@ -36,8 +36,7 @@ class EmailService:
             "email": user.email
         }, 'email_verification')
 
-
-async def send_professional_upgrade_email(self, user_email):
-    subject = "Congratulations on Your New Professional Status!"
-    body = "Dear user, your profile has been upgraded to professional status. Enjoy the new benefits!"
-    self.smtp_client.send_email(user_email, subject, body)
+    async def send_professional_upgrade_email(self, user_email: str):
+        subject = "Congratulations on Your New Professional Status!"
+        body = "Dear user, your profile has been upgraded to professional status. Enjoy the new benefits!"
+        self.smtp_client.send_email(subject, f"<p>{body}</p>", user_email)

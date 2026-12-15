@@ -24,6 +24,8 @@ async def get_db() -> AsyncSession:
     async with async_session_factory() as session:
         try:
             yield session
+        except HTTPException:
+            raise  # keep the status the route chose (401, 403, 404, ...)
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
         
