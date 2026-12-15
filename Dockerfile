@@ -29,8 +29,11 @@ RUN python -m venv /.venv \
 # Define a second stage for the runtime, using the same Debian Bookworm slim image
 FROM python:3.12-slim-bookworm as final
 
-# Install libc-bin in the final stage without version constraint
-RUN apt-get update && apt-get install -y libc-bin \
+# Apply pending Debian security updates (the base image lags behind bookworm-security;
+# Trivy flags util-linux, pam, zlib and zstd otherwise) and install libc-bin.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends libc-bin \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
