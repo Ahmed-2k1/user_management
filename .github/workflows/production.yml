@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: [3.10.12] # Define Python versions here
+        python-version: ["3.12"] # Matches the Dockerfile; 3.10.12 has no build for the current ubuntu-latest runner
     services:
       postgres:
         image: postgres:latest
@@ -56,6 +56,7 @@ jobs:
 
   build-and-push-docker:
     needs: test
+    if: github.event_name == 'push' # only build/push images when code lands on main, not for PR runs
     runs-on: ubuntu-latest
     environment: production
     steps:
