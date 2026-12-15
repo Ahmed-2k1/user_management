@@ -244,6 +244,8 @@ async def update_user_profile(update: UserUpdate, db: AsyncSession = Depends(get
         user_data = update.model_dump(exclude_unset=True)
         updated_user = await UserService.update_user(db, current_user["user_id"], user_data)
         return updated_user
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

@@ -74,6 +74,8 @@ class UserService:
 
             else:
                 new_user.verification_token = generate_verification_token()
+                session.add(new_user)
+                await session.flush()  # assigns the id used in the verification link
                 await email_service.send_verification_email(new_user)
 
             session.add(new_user)
@@ -128,6 +130,8 @@ class UserService:
 
     @classmethod
     async def register_user(cls, session: AsyncSession, user_data: Dict[str, str], get_email_service) -> Optional[User]:
+        # Public sign-up must never take a role from the request.
+        user_data = {**user_data, "role": UserRole.ANONYMOUS}
         return await cls.create(session, user_data, get_email_service)
     
 
@@ -214,6 +218,12 @@ class UserService:
         print(f'user {user} update_data {update_data}')
         if user:
             validated_data = UserUpdate(**update_data).model_dump(exclude_unset=True)
+            if "role" in validated_data:
+                # Clients may send the profile back with its role; only a change is refused.
+                # Compare with the database, since the role in an old token can be stale.
+                if validated_data["role"] not in (None, user.role.name):
+                    raise PermissionError("You cannot change your own role")
+                validated_data["role"] = user.role
             query = update(User).where(User.id == user.id).values(**validated_data).execution_options(synchronize_session="fetch")
             await session.execute(query)
             await session.commit()
@@ -232,6 +242,10 @@ class UserService:
             user.professional_status_updated_at = datetime.now()
             await session.commit()
             if email_flag == True:
-                await email_service.send_professional_upgrade_email(user.email)
+                try:
+                    await email_service.send_professional_upgrade_email(user.email)
+                except Exception as e:
+                    # The upgrade is already committed, so a mail failure must not report it as failed.
+                    logger.error(f"Upgrade saved, but the notification email failed: {e}")
             return user
         return None
