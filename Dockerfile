@@ -24,7 +24,8 @@ COPY requirements.txt .
 RUN python -m venv /.venv \
     && . /.venv/bin/activate \
     && pip install --upgrade pip \
-    && pip install -r requirements.txt
+    && pip install -r requirements.txt \
+    && pip uninstall -y pip
 
 # Define a second stage for the runtime, using the same Debian Bookworm slim image
 FROM python:3.12-slim-bookworm as final
@@ -36,6 +37,10 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libc-bin \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
+# pip is a build tool and is not needed at runtime. Removing it (system and venv copies) also
+# drops pip's vendored pkg_resources, which Trivy reports as setuptools 70.3.0 (CVE-2025-47273).
+RUN python -m pip uninstall -y pip
 
 # Copy the virtual environment from the base stage
 COPY --from=base /.venv /.venv
